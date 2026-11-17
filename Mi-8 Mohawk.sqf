@@ -1,4 +1,4 @@
-_mi8 = if !(isNil "this") then {
+_mi8 = if (isNil "this" && { !isNull this }) then {
 	if (typeOf this == "I_Heli_Transport_02_F") then {
 		this
 	} else {
@@ -34,10 +34,9 @@ _rocketPods = [];
 "most left to most right";
 
 
-"a3\props_f_enoch\military\camps\portablecabinet_01_lid_f.p3d";
 _pylonMounts = [];
 {
-	_pylonMount = createVehicle ["Land_PortableCabinet_01_lid_olive_F", [0,0,0], [], 0, "CAN_COLLIDE"];
+	_pylonMount = createSimpleObject ["Land_PortableCabinet_01_lid_olive_F", [0,0,0]];
 	_pylonMount attachTo [_mi8, [_x, 2.5, -1.9]]; 
 	_pylonMount setObjectTextureGlobal [0, "a3\armor_f_tank\lt_01\data\lt_01_main_olive_co.paa"];
 	_pylonMounts pushBack _pylonMount;
@@ -45,7 +44,7 @@ _pylonMounts = [];
 
 _straps = [];
 {
-	_strap = createSimpleObject ["a3\structures_f_exp\walls\wired\wiredfence_01_pole_45_f.p3d", [0,0,0]]; 
+	_strap = createSimpleObject ["Land_WiredFence_01_pole_45_F", [0,0,0]]; 
 	_strap attachTo [_mi8, [_x, 2.5, -1.3]]; 
 	_straps pushBack _strap;
 } forEach [-1.9, 1.9];
@@ -57,6 +56,7 @@ _pylonDrones = [];
 	_Mi8_Pylon_AR2 attachTo [_mi8, [_x, 5, -2.35]]; 
 	_pylonDrones pushBack _Mi8_Pylon_AR2;
 	[_Mi8_Pylon_AR2, true] remoteExec ["hideObjectGlobal", 2];
+	_Mi8_Pylon_AR2 setVariable ["Mi8Mohawk_hideFromZeus", true, true];
 	
 	_Mi8_Pylon_AR2 addWeaponTurret ["Rocket_03_AP_Plane_CAS_02_F", [-1]];
 	_Mi8_Pylon_AR2 addMagazineTurret ["PylonRack_20Rnd_Rocket_03_AP_F", [-1]];
@@ -78,6 +78,7 @@ _aimpistol = createVehicle ["Item_optic_Aco", [0,0,0], [], 0, "CAN_COLLIDE"];
 _aimpistol attachTo [_mi8, [0.702, 6.82, -0.492]];
 [_aimpistol, true] remoteExec ["hideObjectGlobal", 2];
 _mi8 setVariable ["aimpistol", _aimpistol, true];
+_aimpistol setVariable ["Mi8Mohawk_hideFromZeus", true, true];
 
 
 [[_mi8, _rocketPods, _pylonMounts, _straps, _pylonDrones], {
@@ -133,12 +134,22 @@ _mi8 setVariable ["aimpistol", _aimpistol, true];
 		_Mi8_Pylon_AR2_L = _mi8 getVariable ["Mi8_Pylon_AR2_L", objNull];
 
 		if (_muzzle == "Rocket_03_AP_Plane_CAS_02_F") then {
+			_Mi8_Pylon_AR2_R addEventHandler ["Fired", {
+				_mi8 = (attachedTo (_this select 0));
+				[(_this select 6), [_mi8, driver _mi8]] remoteExec ["setShotParents", 2];
+				(_this select 0) removeEventHandler [_thisEvent, _thisEventHandler];
+			}];	
 			(driver _Mi8_Pylon_AR2_R) forceWeaponFire [_muzzle, "Burst"];
 			_Mi8_Pylon_AR2_R setWeaponReloadingTime [(driver _Mi8_Pylon_AR2_R), _muzzle, 0.1]; 
 			_Mi8_Pylon_AR2_R setVehicleAmmo 1;		
 		};
 		
 		if (_muzzle == "Rocket_03_HE_Plane_CAS_02_F") then {
+			_Mi8_Pylon_AR2_L addEventHandler ["Fired", { 
+				_mi8 = (attachedTo (_this select 0));
+				[(_this select 6), [_mi8, driver _mi8]] remoteExec ["setShotParents", 2];
+				(_this select 0) removeEventHandler [_thisEvent, _thisEventHandler];
+			}];			
 			(driver _Mi8_Pylon_AR2_L) forceWeaponFire [_muzzle, "Burst"];
 			_Mi8_Pylon_AR2_L setWeaponReloadingTime [(driver _Mi8_Pylon_AR2_L), _muzzle, 0.1]; 
 			_Mi8_Pylon_AR2_L setVehicleAmmo 1;	
@@ -174,3 +185,19 @@ _mi8 setVariable ["aimpistol", _aimpistol, true];
 	}, nil, 1.5, false, true, "", "(_this == driver _target)"];
 	
 }] remoteExec ["call", 0, ("Mi8Mohawk_JIPID_" + netId _mi8)];
+
+
+[{
+	if (!isNil "Mi8Mohawk_hideAR2sZeusLoop" && { !scriptDone Mi8Mohawk_hideAR2sZeusLoop }) then { terminate Mi8Mohawk_hideAR2sZeusLoop };
+	Mi8Mohawk_hideAR2sZeusLoop = [] spawn {
+		while { true } do {
+			_allDummyDrones = (vehicles + (-1 allObjects 0)) select { _x getVariable ["Mi8Mohawk_hideFromZeus", false] };		
+			{
+				_curator = _x;
+				_visibleDummyDrones = (_allDummyDrones select { _x in (curatorEditableObjects _curator) });			
+				_curator removeCuratorEditableObjects [_visibleDummyDrones, true];	
+			} forEach allCurators;
+			sleep 1;
+		};
+	};
+}] remoteExec ["call", 2];
