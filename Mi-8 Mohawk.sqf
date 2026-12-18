@@ -1,12 +1,4 @@
-_mi8 = if (isNil "this" && { !isNull this }) then {
-	if (typeOf this == "I_Heli_Transport_02_F") then {
-		this
-	} else {
-		"I_Heli_Transport_02_F" createVehicle (getPosATL this);
-	};		
-} else {
-	"I_Heli_Transport_02_F" createVehicle (getPosATL player);
-};
+_mi8 = this;
 
 _mi8 setObjectTextureGlobal [0, "a3\armor_f_tank\lt_01\data\lt_01_main_olive_co.paa"];
 _mi8 setObjectTextureGlobal [1, "a3\armor_f_tank\lt_01\data\lt_01_main_olive_co.paa"];
